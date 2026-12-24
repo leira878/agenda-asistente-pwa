@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Agenda Asistente">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/src/style.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./src/style.css">
   <style>
     :root {
       --bg-lavender: #EAE4FF;
@@ -1256,7 +1256,7 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
               }
               const permission = await Notification.requestPermission();
               if (permission !== 'granted') throw new Error('Permiso no concedido. Revisa Ajustes > Notificaciones.');
-              await navigator.serviceWorker.register('/sw.js');
+              await navigator.serviceWorker.register('./sw.js');
               if (notificationStatus) notificationStatus.textContent = 'Permiso concedido. Falta conectar el servicio push para enviar avisos aunque la página esté cerrada.';
               notificationButton.textContent = 'PERMISO ACTIVADO';
               showToast('Permiso de notificaciones concedido');
@@ -1499,6 +1499,6 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
       });
     })();
   </script>
-<script src="/src/pwa.js"></script>
+<script src="./src/pwa.js"></script>
 </body>
 </html>
