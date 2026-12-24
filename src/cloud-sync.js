@@ -51,9 +51,31 @@
   }
 
   async function fetchTasks() {
-    const { data, error } = await client.from(TABLE).select('*').order('task_date', { ascending: true });
+    const { data, error } = await client.from(TABLE).select('*').is('deleted_at', null).order('task_date', { ascending: true });
     if (error) throw error;
     return (data || []).map(fromCloud);
+  }
+
+  async function fetchTrash() {
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await client.from(TABLE).select('*').not('deleted_at', 'is', null).gte('deleted_at', cutoff).order('deleted_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map(row => Object.assign(fromCloud(row), { deletedAt: row.deleted_at }));
+  }
+
+  async function loadTrash() {
+    if (!client || !userId) return;
+    const items = await fetchTrash();
+    window.dispatchEvent(new CustomEvent('agenda-cloud-trash-loaded', { detail: items }));
+  }
+
+  async function restoreTask(id) {
+    if (!client || !userId) throw new Error('Inicia sesión para recuperar actividades.');
+    const { error } = await client.from(TABLE).update({ deleted_at: null, updated_at: new Date().toISOString() }).eq('id', String(id));
+    if (error) throw error;
+    status('Actividad recuperada.');
+    await refreshFromCloud();
+    await loadTrash();
   }
 
   async function refreshFromCloud() {
@@ -75,6 +97,7 @@
         window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: rows }));
         status('Agenda actualizada desde otro dispositivo.');
       }
+      await loadTrash();
     } catch (error) {
       notify(error.message || 'No se pudieron cargar las tareas desde la nube.');
     } finally {
@@ -94,7 +117,7 @@
         if (error) throw error;
       }
       if (deleted.length) {
-        const { error } = await client.from(TABLE).delete().in('id', deleted);
+        const { error } = await client.from(TABLE).update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).in('id', deleted);
         if (error) throw error;
       }
       status('Guardado en Supabase correcto: ' + tasks.length + ' tareas.');
@@ -132,6 +155,7 @@
     status('Conectando con Supabase…');
     try {
       const cloudTasks = await fetchTasks();
+      await loadTrash();
       let localTasks = [];
       try {
         const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
@@ -174,7 +198,7 @@
     userId = null;
   }
 
-  window.AgendaCloud = { syncTasks, refresh: refreshFromCloud };
+  window.AgendaCloud = { syncTasks, refresh: refreshFromCloud, restoreTask, loadTrash };
   window.addEventListener('agenda-auth-state', event => {
     const session = event.detail && event.detail.session;
     if (session && session.user) start(session);
