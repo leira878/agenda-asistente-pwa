@@ -1,17 +1,17 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "Agenda Asistente",
   "short_name": "Agenda",
   "description": "Tu agenda personal con tareas y recordatorios.",
   "lang": "es-CL",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#EAE4FF",
   "theme_color": "#EAE4FF",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
