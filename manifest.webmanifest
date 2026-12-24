@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Agenda Asistente",
-  "short_name": "Agenda",
-  "description": "Tu agenda personal con tareas y recordatorios.",
+  "name": "AGENDA SONJITA",
+  "short_name": "Sonjita",
+  "description": "AGENDA SONJITA: tu agenda personal con tareas y recordatorios.",
   "lang": "es-CL",
   "start_url": "./",
   "scope": "./",
