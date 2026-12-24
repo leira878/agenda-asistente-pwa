@@ -40,8 +40,13 @@
   }
 
   function notify(message) {
-    console.warn('[AgendaCloud]', message);
+    console.error('[AgendaCloud]', message);
     window.dispatchEvent(new CustomEvent('agenda-cloud-error', { detail: message }));
+  }
+
+  function status(message) {
+    console.info('[AgendaCloud]', message);
+    window.dispatchEvent(new CustomEvent('agenda-cloud-sync-status', { detail: message }));
   }
 
   async function fetchTasks() {
@@ -78,8 +83,7 @@
         const { error } = await client.from(TABLE).delete().in('id', deleted);
         if (error) throw error;
       }
-      console.info('[AgendaCloud] Sincronización completada:', tasks.length, 'tareas');
-      window.dispatchEvent(new CustomEvent('agenda-cloud-sync-status', { detail: 'Tareas guardadas en la nube' }));
+      status('Guardado en Supabase correcto: ' + tasks.length + ' tareas.');
     } catch (error) {
       notify(error.message || 'No se pudieron guardar las tareas en la nube.');
       // Conserva el intento para que el siguiente cambio pueda reintentarlo.
@@ -90,7 +94,13 @@
 
   function syncTasks(tasks, deletedIds) {
     if (!client || !userId || !Array.isArray(tasks)) return;
+    if (!client || !userId) {
+      notify('La sesión está iniciada, pero el módulo de nube todavía no reconoce al usuario.');
+      return;
+    }
     pendingTasks = tasks.slice();
+    lastLocalChange = Date.now();
+    console.info('[AgendaCloud] Solicitud de guardado:', tasks.length, 'tareas');
     (deletedIds || []).forEach(id => pendingDeletes.add(String(id)));
     clearTimeout(timer);
     timer = setTimeout(flush, 500);
@@ -101,7 +111,11 @@
     if (!session || !session.user) return;
     client = window.AgendaSupabaseClient;
     userId = session.user.id;
-    if (!client) return;
+    if (!client) {
+      notify('No se encontró el cliente de Supabase en la aplicación.');
+      return;
+    }
+    status('Conectando con Supabase…');
     try {
       const cloudTasks = await fetchTasks();
       let localTasks = [];
@@ -118,8 +132,12 @@
         if (localOnly.length) syncTasks(localOnly, []);
       } else if (localTasks.length) {
         // Primera sincronización: migra las tareas locales existentes sin reemplazarlas.
+        status('Conexión establecida. Enviando ' + localTasks.length + ' tareas a la nube…');
         syncTasks(localTasks, []);
+      } else {
+        status('Conexión establecida, pero no se encontraron tareas locales ni en la nube.');
       }
+      if (cloudTasks.length) status('Conexión establecida. Supabase devolvió ' + cloudTasks.length + ' tareas.');
       channel = client.channel('agenda-tasks-' + userId)
         .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
           if (Date.now() - lastLocalChange > 1200) refreshFromCloud();
