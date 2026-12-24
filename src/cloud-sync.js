@@ -5,6 +5,7 @@
   const TASKS_KEY = 'agenda_asistente_tasks_v2';
   let client = null;
   let userId = null;
+  let currentRole = null;
   let channel = null;
   let timer = null;
   let pollTimer = null;
@@ -157,6 +158,19 @@
       return;
     }
     status('Conectando con Supabase…');
+    currentRole = null;
+    try {
+      const { data: membership, error: membershipError } = await client
+        .from('household_members')
+        .select('role')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (membershipError) throw membershipError;
+      currentRole = membership && membership.role === 'admin' ? 'admin' : 'member';
+    } catch (roleError) {
+      console.warn('[AgendaCloud] No se pudo verificar el rol:', roleError);
+    }
+    window.dispatchEvent(new CustomEvent('agenda-user-role', { detail: { role: currentRole } }));
     try {
       const cloudTasks = await fetchTasks();
       const trashTasks = await loadTrash();
@@ -200,9 +214,11 @@
     if (channel && client) client.removeChannel(channel);
     channel = null;
     userId = null;
+    currentRole = null;
+    window.dispatchEvent(new CustomEvent('agenda-user-role', { detail: { role: null } }));
   }
 
-  window.AgendaCloud = { syncTasks, refresh: refreshFromCloud, restoreTask, loadTrash };
+  window.AgendaCloud = { syncTasks, refresh: refreshFromCloud, restoreTask, loadTrash, isAdmin: () => currentRole === 'admin' };
   window.addEventListener('agenda-auth-state', event => {
     const session = event.detail && event.detail.session;
     if (session && session.user) start(session);
