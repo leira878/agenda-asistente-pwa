@@ -138,15 +138,9 @@
         status('Conexión establecida, pero no se encontraron tareas locales ni en la nube.');
       }
       if (cloudTasks.length) status('Conexión establecida. Supabase devolvió ' + cloudTasks.length + ' tareas.');
-      channel = client.channel('agenda-tasks-' + userId)
-        .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
-          if (Date.now() - lastLocalChange > 1200) refreshFromCloud();
-        })
-        .subscribe((status) => {
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            notify('No se pudo activar la actualización en tiempo real. La sincronización al guardar seguirá disponible.');
-          }
-        });
+      // La suscripción Realtime se desactiva temporalmente: el guardado
+      // y la carga inicial funcionan mediante consultas normales a Supabase.
+      status('Conexión lista. Guardado en la nube habilitado; actualización en tiempo real desactivada temporalmente.');
     } catch (error) {
       notify(error.message || 'No se pudo conectar con la agenda en la nube.');
     }
