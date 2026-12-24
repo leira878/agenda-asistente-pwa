@@ -724,12 +724,17 @@
       }
 
       function saveTasks() {
+        let previousIds = [];
         try {
+          const previous = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
+          if (Array.isArray(previous)) previousIds = previous.map(t => String(t.id));
           localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
         } catch (e) {
           console.warn('No se pudo guardar tareas', e);
         }
-        // Los recordatorios push se sincronizarán con el servidor cuando se configure.
+        const currentIds = new Set(tasks.map(t => String(t.id)));
+        const deletedIds = previousIds.filter(id => !currentIds.has(id));
+        if (window.AgendaCloud) window.AgendaCloud.syncTasks(tasks, deletedIds);
         if (window.AgendaPush) window.AgendaPush.syncTasks(tasks);
       }
 
@@ -1244,6 +1249,14 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
         if (autoPurgeToggle) autoPurgeToggle.checked = autoPurgeEnabled;
 
         renderAll();
+
+        window.addEventListener('agenda-cloud-tasks-loaded', function (event) {
+          if (!Array.isArray(event.detail)) return;
+          tasks = event.detail;
+          try { localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); } catch (_) {}
+          renderAll();
+          showToast('Agenda sincronizada');
+        });
 
         const notificationButton = document.getElementById('enableNotificationsBtn');
         const notificationStatus = document.getElementById('notificationStatus');
