@@ -1257,6 +1257,12 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
           renderAll();
           showToast('Agenda sincronizada');
         });
+        window.addEventListener('agenda-cloud-sync-status', function (event) {
+          showToast(event.detail || 'Sincronización completada');
+        });
+        window.addEventListener('agenda-cloud-error', function (event) {
+          showToast('Error de nube: ' + String(event.detail || 'revisa la conexión'));
+        });
 
         const notificationButton = document.getElementById('enableNotificationsBtn');
         const notificationStatus = document.getElementById('notificationStatus');
