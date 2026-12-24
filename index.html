@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AGENDA ASISTENTE</title>
+  <meta name="theme-color" content="#EAE4FF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Agenda Asistente">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/src/style.css">
+  <style>
+    :root {
+      --bg-lavender: #EAE4FF;
+      --card-cream: #FDF6E3;
+      --accent-lime: #B6F56B;
+      --accent-yellow: #FFE875;
+      --accent-sky: #93C5FD;
+      --ink-black: #000000;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-lavender);
+      color: var(--ink-black);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Neo-brutalist tokens */
+    .neo-border {
+      border: 3px solid #000000;
+    }
+
+    .neo-border-thin {
+      border: 2px solid #000000;
+    }
+
+    .neo-shadow {
+      box-shadow: 4px 4px 0px #000000;
+    }
+
+    .neo-shadow-sm {
+      box-shadow: 2.5px 2.5px 0px #000000;
+    }
+
+    .neo-shadow-lg {
+      box-shadow: 5px 5px 0px #000000;
+    }
+
+    .neo-press {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .neo-press:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1.5px 1.5px 0px #000000;
+    }
+
+    /* Custom circular checkbox */
+    .round-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 2.5px solid #000000;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease;
+    }
+
+    .round-check:checked {
+      background-color: var(--accent-lime);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' stroke='%23000000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E");
+      background-size: 72% 72%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Speech bubble pointer tail */
+    .bubble-tail::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      transform: translateY(-50%) rotate(45deg);
+      width: 16px;
+      height: 16px;
+      background: #FFFFFF;
+      border-left: 3px solid #000000;
+      border-bottom: 3px solid #000000;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#EAE4FF]">
+  <!-- Contenedor principal mobile-first -->
+  <div class="w-full max-w-[440px] min-h-screen bg-[#EAE4FF] sm:border-x-[3px] sm:border-black flex flex-col relative">
+
+    <!-- 1. HEADER SUPERIOR -->
+    <header class="px-4 pt-5 pb-3 flex items-start justify-between gap-2 bg-[#EAE4FF]">
+      <div>
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"></path>
+            </svg>
+          </div>
+          <h1 class="text-[20px] font-black tracking-tight uppercase leading-none">
+            AGENDA ASISTENTE
+          </h1>
+        </div>
+
+        <button
+          id="datePillBtn"
+          type="button"
+          class="mt-2.5 bg-white neo-border-thin rounded-full px-3.5 py-1 text-xs font-extrabold neo-shadow-sm neo-press flex items-center gap-1.5"
+          title="Ver calendario"
+        >
+          <span id="headerDateLabel">Cargando fecha...</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 pt-0.5">
+        <button
+          type="button"
+          id="headerSettingsBtn"
+          aria-label="Ajustes"
+          class="w-9 h-9 rounded-full hover:bg-white/70 flex items-center justify-center neo-press"
+        >
+          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="headerProfileBtn"
+          aria-label="Cambiar avatar"
+          class="w-9 h-9 rounded-full hover:bg-white/70 flex items-center justify-center neo-press"
+        >
+          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA DE VISTAS -->
+    <main class="flex-1 px-4 pb-24 overflow-y-auto no-scrollbar">
+
+      <!-- VISTA 1: ASISTENTE -->
+      <section id="view-asistente" class="space-y-5">
+
+        <!-- Tarjeta Hero del Asistente -->
+        <div class="bg-[#FDF6E3] neo-border rounded-3xl p-4 neo-shadow">
+          <div class="flex items-center gap-3.5">
+            <!-- Avatar circular editable -->
+            <div class="relative shrink-0">
+              <button
+                type="button"
+                id="heroAvatarBtn"
+                class="w-[92px] h-[92px] rounded-full bg-[#FDF6E3] neo-border overflow-hidden neo-shadow-sm flex items-center justify-center relative group cursor-pointer"
+                title="Toca para cambiar avatar"
+              >
+                <img
+                  id="heroAvatarImg"
+                  alt="Avatar Asistente"
+                  class="w-full h-full object-cover hidden"
+                />
+                <!-- Ilustración SVG original por defecto -->
+                <svg id="heroAvatarSvg" viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="120" height="120" fill="#FDF6E3" />
+                  <path d="M20 62 L22 66 L26 68 L22 70 L20 74 L18 70 L14 68 L18 66 Z" fill="#FFE875" stroke="#000" stroke-width="1.5"/>
+                  <path d="M98 30 L100.5 36 L106.5 38.5 L100.5 41 L98 47 L95.5 41 L89.5 38.5 L95.5 36 Z" fill="#FFE875" stroke="#000" stroke-width="1.6"/>
+                  <!-- Cabello posterior -->
+                  <path d="M32 52 C28 24, 92 20, 88 52 C92 78, 96 98, 86 112 L34 112 C24 98, 28 78, 32 52 Z" fill="#9C6B3F" stroke="#000" stroke-width="2.5"/>
+                  <!-- Blazer oscuro -->
+                  <path d="M22 120 C22 92, 40 84, 60 84 C80 84, 98 92, 98 120 Z" fill="#1F2937" stroke="#000" stroke-width="2.5"/>
+                  <path d="M47 86 L60 110 L73 86 Z" fill="#FDE6D2" stroke="#000" stroke-width="2"/>
+                  <!-- Cuello -->
+                  <rect x="52" y="72" width="16" height="16" rx="4" fill="#FDE6D2" stroke="#000" stroke-width="2"/>
+                  <!-- Rostro -->
+                  <ellipse cx="60" cy="54" rx="22" ry="25" fill="#FDE6D2" stroke="#000" stroke-width="2.5"/>
+                  <!-- Onda frontal -->
+                  <path d="M37 46 C42 28, 68 24, 83 42 C72 34, 52 38, 37 46 Z" fill="#B68250" stroke="#000" stroke-width="2"/>
+                  <!-- Ojos -->
+                  <circle cx="51" cy="52" r="2.6" fill="#000"/>
+                  <circle cx="69" cy="52" r="2.6" fill="#000"/>
+                  <circle cx="51.8" cy="51" r="0.8" fill="#FFF"/>
+                  <circle cx="69.8" cy="51" r="0.8" fill="#FFF"/>
+                  <!-- Cejas -->
+                  <path d="M45 46 Q51 43 56 46" fill="none" stroke="#5A3921" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M64 46 Q69 43 75 46" fill="none" stroke="#5A3921" stroke-width="2" stroke-linecap="round"/>
+                  <!-- Sonrisa -->
+                  <path d="M51 63 Q60 72 69 63 Z" fill="#FFFFFF" stroke="#000" stroke-width="2"/>
+                  <!-- Mejillas -->
+                  <ellipse cx="44" cy="60" rx="4" ry="2" fill="#FCA5A5" opacity="0.5"/>
+                  <ellipse cx="76" cy="60" rx="4" ry="2" fill="#FCA5A5" opacity="0.5"/>
+                </svg>
+                <span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-[9px] font-bold py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  CAMBIAR
+                </span>
+              </button>
+              <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+            </div>
+
+            <!-- Globo de diálogo -->
+            <div class="flex-1 min-w-0 relative bg-white neo-border rounded-2xl p-3 neo-shadow-sm bubble-tail">
+              <p id="assistantBubble" class="text-[13px] font-semibold leading-snug text-black">
+                ¡Hola! Soy tu asistente de agenda. Cargando tus actividades de hoy...
+              </p>
+            </div>
+          </div>
+
+          <!-- Barra de entrada de chat -->
+          <form id="chatForm" class="mt-4 flex items-center gap-2 bg-white neo-border rounded-2xl p-1.5 neo-shadow-sm">
+            <button
+              type="button"
+              id="micBtn"
+              aria-label="Dictar por voz"
+              class="w-9 h-9 rounded-xl hover:bg-[#EAE4FF] flex items-center justify-center shrink-0 neo-press"
+            >
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+
+            <input
+              id="chatInput"
+              type="text"
+              placeholder='Ej: "Reunión de consejo mañana a las 15:30"'
+              class="flex-1 min-w-0 bg-transparent text-xs font-medium placeholder:text-black/50 focus:outline-none py-1.5"
+              autocomplete="off"
+            />
+
+            <button
+              type="submit"
+              id="chatSendBtn"
+              aria-label="Enviar"
+              class="w-9 h-9 bg-black text-white rounded-xl flex items-center justify-center shrink-0 neo-press"
+            >
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- Chips rápidos -->
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              id="quickNewTaskBtn"
+              class="bg-white hover:bg-[#B6F56B] neo-border-thin rounded-full px-3 py-1 text-[11px] font-bold neo-shadow-sm neo-press flex items-center gap-1"
+            >
+              <span>+</span> Nueva Tarea
+            </button>
+            <button
+              type="button"
+              id="quickCalendarBtn"
+              class="bg-white hover:bg-[#FFE875] neo-border-thin rounded-full px-3 py-1 text-[11px] font-bold neo-shadow-sm neo-press flex items-center gap-1"
+            >
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="#000" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Ver Calendario
+            </button>
+            <button
+              type="button"
+              id="quickRemindersBtn"
+              class="bg-white hover:bg-[#93C5FD] neo-border-thin rounded-full px-3 py-1 text-[11px] font-bold neo-shadow-sm neo-press flex items-center gap-1"
+            >
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="#000" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Recordatorios
+            </button>
+            <button
+              type="button"
+              id="quickMeetingsBtn"
+              class="bg-white hover:bg-[#EAE4FF] neo-border-thin rounded-full px-3 py-1 text-[11px] font-bold neo-shadow-sm neo-press flex items-center gap-1"
+            >
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="#000" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/></svg>
+              Reuniones
+            </button>
+          </div>
+        </div>
+
+        <!-- Sección HOY - CRONOGRAMA -->
+        <div>
+          <div class="flex items-center justify-between mb-3 px-0.5">
+            <h2 class="text-[16px] font-black uppercase tracking-tight">HOY - CRONOGRAMA</h2>
+            <span id="todaySummaryPill" class="bg-white neo-border-thin rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">
+              0 / 0
+            </span>
+          </div>
+          <div id="todayScheduleList" class="space-y-3"></div>
+
+          <!-- Próximos días colapsable -->
+          <div id="upcomingSummaryContainer" class="mt-4 hidden">
+            <button
+              type="button"
+              id="toggleUpcomingBtn"
+              class="w-full bg-[#FFE875] neo-border rounded-2xl px-3.5 py-2.5 neo-shadow-sm flex items-center justify-between neo-press"
+            >
+              <span class="text-xs font-black uppercase flex items-center gap-2">
+                <span>Próximos días</span>
+                <span id="upcomingCountBadge" class="bg-black text-[#FFE875] rounded-full px-2 py-0.5 text-[10px]">0</span>
+              </span>
+              <span id="upcomingChevron" class="text-xs font-black">▼</span>
+            </button>
+            <div id="upcomingPreviewList" class="mt-2.5 space-y-2.5 hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: AGENDA -->
+      <section id="view-agenda" class="hidden space-y-4">
+        <div class="bg-[#FDF6E3] neo-border rounded-2xl p-3.5 neo-shadow space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black uppercase">Agenda Completa</h2>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="agendaDatePickerBtn"
+                class="bg-white neo-border-thin rounded-full px-2.5 py-1 text-[11px] font-extrabold neo-shadow-sm neo-press"
+              >
+                📅 Fecha
+              </button>
+              <input type="date" id="agendaDatePickerInput" class="sr-only" />
+              <button
+                type="button"
+                id="agendaAddBtn"
+                class="bg-[#B6F56B] neo-border-thin rounded-full px-3 py-1 text-xs font-extrabold neo-shadow-sm neo-press"
+              >
+                + Agregar
+              </button>
+            </div>
+          </div>
+
+          <!-- Selector horizontal de días (Hoy, Mañana + próximos 12 días) -->
+          <div id="daySelectorBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+          <!-- Filtros de categoría -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="agendaFilters">
+            <button type="button" data-filter="Todas" class="agenda-filter-btn bg-black text-white neo-border-thin rounded-full px-3 py-1 text-xs font-bold shrink-0">Todas</button>
+            <button type="button" data-filter="Prioridad Alta" class="agenda-filter-btn bg-white text-black neo-border-thin rounded-full px-3 py-1 text-xs font-bold shrink-0">Prioridad Alta</button>
+            <button type="button" data-filter="Terreno" class="agenda-filter-btn bg-white text-black neo-border-thin rounded-full px-3 py-1 text-xs font-bold shrink-0">Terreno</button>
+            <button type="button" data-filter="Reunión" class="agenda-filter-btn bg-white text-black neo-border-thin rounded-full px-3 py-1 text-xs font-bold shrink-0">Reuniones</button>
+            <button type="button" data-filter="General" class="agenda-filter-btn bg-white text-black neo-border-thin rounded-full px-3 py-1 text-xs font-bold shrink-0">General</button>
+          </div>
+        </div>
+        <div id="fullAgendaList" class="space-y-3"></div>
+      </section>
+
+      <!-- VISTA 3: REPORTES -->
+      <section id="view-reportes" class="hidden space-y-4">
+        <div class="bg-[#FDF6E3] neo-border rounded-2xl p-4 neo-shadow">
+          <h2 class="text-base font-black uppercase mb-1">Resumen de Gestión</h2>
+          <p class="text-xs font-medium text-black/70">Indicadores en tiempo real de tus actividades.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-[#B6F56B] neo-border rounded-2xl p-4 neo-shadow">
+            <div class="text-[11px] font-extrabold uppercase">Completadas hoy</div>
+            <div id="statDoneToday" class="text-3xl font-black mt-1">0</div>
+          </div>
+          <div class="bg-[#FFE875] neo-border rounded-2xl p-4 neo-shadow">
+            <div class="text-[11px] font-extrabold uppercase">Pendientes hoy</div>
+            <div id="statPendingToday" class="text-3xl font-black mt-1">0</div>
+          </div>
+          <div class="bg-[#93C5FD] neo-border rounded-2xl p-4 neo-shadow">
+            <div class="text-[11px] font-extrabold uppercase">Próximos días</div>
+            <div id="statUpcomingTotal" class="text-3xl font-black mt-1">0</div>
+          </div>
+          <div class="bg-white neo-border rounded-2xl p-4 neo-shadow">
+            <div class="text-[11px] font-extrabold uppercase">Auto-eliminadas</div>
+            <div id="statPurgedTotal" class="text-3xl font-black mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase">Progreso de hoy</span>
+            <span id="statPercent" class="text-xs font-black">0%</span>
+          </div>
+          <div class="w-full h-5 bg-[#EAE4FF] neo-border-thin rounded-full overflow-hidden">
+            <div id="statBar" class="h-full bg-[#B6F56B] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase">Desglose por categoría</h3>
+          <div id="categoryBreakdown" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: AJUSTES -->
+      <section id="view-ajustes" class="hidden space-y-4">
+        <div class="bg-[#FDF6E3] neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <h2 class="text-base font-black uppercase">Personalización y Avatar</h2>
+          <p class="text-xs font-medium text-black/75">
+            Sube una imagen local desde tu dispositivo para usarla como avatar del asistente. Se guardará en tu navegador / APK.
+          </p>
+          <div class="flex gap-2">
+            <button type="button" id="settingsUploadAvatarBtn" class="flex-1 bg-[#B6F56B] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+              Subir imagen
+            </button>
+            <button type="button" id="settingsResetAvatarBtn" class="bg-white neo-border-thin rounded-xl px-3.5 py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+              Usar SVG
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#FDF6E3] neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <h2 class="text-base font-black uppercase">Notificaciones</h2>
+          <p class="text-xs font-medium text-black/75">Recibe un aviso en tu iPhone una hora antes del inicio de cada actividad pendiente. Los avisos se programan en el dispositivo y no necesitan internet.</p>
+          <p id="notificationStatus" class="text-xs font-bold" aria-live="polite">Notificaciones sin activar.</p>
+          <button type="button" id="enableNotificationsBtn" class="w-full bg-[#B6F56B] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">Activar notificaciones</button>
+        </div>
+
+        <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <h2 class="text-base font-black uppercase">Limpieza Automática</h2>
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-xs font-bold leading-snug">Eliminar tareas pasadas automáticamente</span>
+            <input
+              type="checkbox"
+              id="autoPurgeToggle"
+              class="w-5 h-5 accent-black cursor-pointer shrink-0"
+              checked
+            />
+          </label>
+          <p class="text-[11px] font-medium text-black/65">
+            Las actividades cuya fecha sea anterior a hoy se eliminan automáticamente al abrir la app o volver a ella.
+          </p>
+          <button type="button" id="manualPurgeBtn" class="w-full bg-[#EAE4FF] hover:bg-[#FFE875] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+            Limpiar tareas vencidas ahora
+          </button>
+        </div>
+
+        <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <h2 class="text-base font-black uppercase">Respaldo de Datos</h2>
+          <button type="button" id="exportJsonBtn" class="w-full bg-[#FFE875] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+            ↓ Exportar respaldo JSON
+          </button>
+          <button type="button" id="resetDemoBtn" class="w-full bg-white hover:bg-red-100 neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+            ↺ Restablecer datos de ejemplo
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 4. BARRA DE NAVEGACIÓN INFERIOR FIJA -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t-[3px] border-black px-2 py-2 grid grid-cols-4 gap-1.5 z-40">
+      <button type="button" data-tab="asistente" class="nav-btn bg-[#EAE4FF] neo-border-thin rounded-2xl py-1.5 flex flex-col items-center justify-center gap-0.5 neo-shadow-sm">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          <circle cx="9" cy="10" r="0.8" fill="#000"></circle>
+          <circle cx="12" cy="10" r="0.8" fill="#000"></circle>
+          <circle cx="15" cy="10" r="0.8" fill="#000"></circle>
+        </svg>
+        <span class="text-[11px] font-extrabold">Asistente</span>
+      </button>
+
+      <button type="button" data-tab="agenda" class="nav-btn bg-transparent rounded-2xl py-1.5 flex flex-col items-center justify-center gap-0.5">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span class="text-[11px] font-bold">Agenda</span>
+      </button>
+
+      <button type="button" data-tab="reportes" class="nav-btn bg-transparent rounded-2xl py-1.5 flex flex-col items-center justify-center gap-0.5">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span class="text-[11px] font-bold">Reportes</span>
+      </button>
+
+      <button type="button" data-tab="ajustes" class="nav-btn bg-transparent rounded-2xl py-1.5 flex flex-col items-center justify-center gap-0.5">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="text-[11px] font-bold">Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR ACTIVIDAD -->
+  <div id="taskModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="w-full max-w-[390px] bg-[#FDF6E3] neo-border rounded-3xl p-4 neo-shadow-lg">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modalHeading" class="text-lg font-black uppercase">Nueva Actividad</h3>
+        <button type="button" id="closeModalBtn" class="w-8 h-8 bg-white neo-border-thin rounded-xl font-black neo-press">✕</button>
+      </div>
+
+      <form id="taskForm" class="space-y-3">
+        <input type="hidden" id="editTaskId" />
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase mb-1">Título</label>
+          <input id="fieldTitle" type="text" required placeholder="Ej: Reunión de comisión" class="w-full bg-white neo-border-thin rounded-xl px-3 py-2 text-sm font-medium focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase mb-1">Descripción / Ubicación</label>
+          <input id="fieldSubtitle" type="text" placeholder="Ej: Salón Plenario - Tema presupuesto" class="w-full bg-white neo-border-thin rounded-xl px-3 py-2 text-sm font-medium focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase mb-1">Fecha</label>
+          <input id="fieldDate" type="date" required class="w-full bg-white neo-border-thin rounded-xl px-3 py-2 text-sm font-bold focus:outline-none" />
+          <div class="flex gap-1.5 mt-1.5">
+            <button type="button" data-quick-date="0" class="quick-date-btn bg-white hover:bg-[#B6F56B] neo-border-thin rounded-full px-2.5 py-0.5 text-[11px] font-bold neo-press">Hoy</button>
+            <button type="button" data-quick-date="1" class="quick-date-btn bg-white hover:bg-[#FFE875] neo-border-thin rounded-full px-2.5 py-0.5 text-[11px] font-bold neo-press">Mañana</button>
+            <button type="button" data-quick-date="2" class="quick-date-btn bg-white hover:bg-[#93C5FD] neo-border-thin rounded-full px-2.5 py-0.5 text-[11px] font-bold neo-press">Pasado mañana</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase mb-1">Inicio</label>
+            <input id="fieldStart" type="time" required class="w-full bg-white neo-border-thin rounded-xl px-2.5 py-2 text-sm font-bold focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase mb-1">Término</label>
+            <input id="fieldEnd" type="time" required class="w-full bg-white neo-border-thin rounded-xl px-2.5 py-2 text-sm font-bold focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase mb-1">Categoría / Etiqueta</label>
+          <select id="fieldTag" class="w-full bg-white neo-border-thin rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none">
+            <option value="General">General</option>
+            <option value="Prioridad Alta">Prioridad Alta</option>
+            <option value="Terreno">Terreno</option>
+            <option value="Reunión">Reunión</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="deleteTaskBtn" class="hidden bg-red-200 neo-border-thin rounded-xl px-3 py-2 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+            Eliminar
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="cancelModalBtn" class="bg-white neo-border-thin rounded-xl px-3.5 py-2 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+              Cancelar
+            </button>
+            <button type="submit" class="bg-[#B6F56B] neo-border-thin rounded-xl px-4 py-2 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-black text-[#B6F56B] neo-border-thin rounded-full px-4 py-1.5 text-xs font-extrabold uppercase neo-shadow-sm opacity-0 pointer-events-none transition-opacity duration-200 z-50 text-center max-w-[90vw]">
+    Listo
+  </div>
+
+
+  <script>
+    (function () {
+      const TASKS_KEY = 'agenda_asistente_tasks_v2';
+      const AVATAR_KEY = 'agenda_asistente_avatar_v2';
+      const AUTO_PURGE_KEY = 'agenda_asistente_auto_purge_v2';
+      const PURGED_COUNT_KEY = 'agenda_asistente_purged_count_v2';
+
+      let tasks = [];
+      let currentFilter = 'Todas';
+      let selectedAgendaDate = '';
+      let currentDateLabel = '';
+      let autoPurgeEnabled = true;
+      let upcomingExpanded = false;
+      let purgedCountTotal = 0;
+      let toastTimeout = null;
+
+      function formatLocalYYYYMMDD(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getLocalTodayString() {
+        return formatLocalYYYYMMDD(new Date());
+      }
+
+      function addDaysToLocalString(daysOffset) {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() + daysOffset);
+        return formatLocalYYYYMMDD(d);
+      }
+
+      function formatShortDateLabel(ymd) {
+        const today = getLocalTodayString();
+        const tomorrow = addDaysToLocalString(1);
+        if (ymd === today) return 'Hoy';
+        if (ymd === tomorrow) return 'Mañana';
+        const parts = ymd.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const str = dt.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+        return str.charAt(0).toUpperCase() + str.slice(1);
+      }
+
+      function updateHeaderDateLabel() {
+        const now = new Date();
+        const formatted = now.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+        currentDateLabel = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        const el = document.getElementById('headerDateLabel');
+        if (el) el.textContent = currentDateLabel;
+      }
+
+      function getDefaultTasks() {
+        const today = getLocalTodayString();
+        const tomorrow = addDaysToLocalString(1);
+        return [
+          {
+            id: 'demo-1',
+            date: today,
+            start: '09:30',
+            end: '11:00',
+            title: 'Sesión de Consejo Regional',
+            subtitle: 'Salón de Honor - Discusión de presupuesto',
+            tag: 'Prioridad Alta',
+            completed: false
+          },
+          {
+            id: 'demo-2',
+            date: today,
+            start: '13:00',
+            end: '14:00',
+            title: 'Almuerzo de trabajo con equipo técnico',
+            subtitle: 'Revisión de proyectos locales',
+            tag: 'General',
+            completed: false
+          },
+          {
+            id: 'demo-3',
+            date: today,
+            start: '16:00',
+            end: '17:30',
+            title: 'Visita en terreno: Junta de Vecinos',
+            subtitle: 'Sector Sur - Entrega de informe',
+            tag: 'Terreno',
+            completed: false
+          },
+          {
+            id: 'demo-4',
+            date: tomorrow,
+            start: '10:00',
+            end: '11:30',
+            title: 'Reunión de Comisión de Infraestructura',
+            subtitle: 'Seguimiento de obras comunales',
+            tag: 'Reunión',
+            completed: false
+          }
+        ];
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getTimePillColor(startStr) {
+        const hour = parseInt((startStr || '12:00').split(':')[0], 10);
+        if (hour < 12) return 'bg-[#B6F56B]';
+        if (hour < 15) return 'bg-[#FFE875]';
+        return 'bg-[#93C5FD]';
+      }
+
+      function buildTagHtml(tag) {
+        if (!tag || tag === 'General') {
+          return '';
+        }
+        if (tag === 'Prioridad Alta') {
+          return `<span class="bg-red-100 border border-red-400 text-red-700 rounded-full px-2.5 py-0.5 text-[10px] font-bold flex items-center gap-1 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Prioridad Alta</span>`;
+        }
+        if (tag === 'Terreno') {
+          return `<span class="bg-sky-100 border border-sky-400 text-sky-800 rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0">Terreno</span>`;
+        }
+        return `<span class="bg-[#EAE4FF] neo-border-thin text-black rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0">${escapeHtml(tag)}</span>`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+        } catch (e) {
+          console.warn('No se pudo guardar tareas', e);
+        }
+        // Los recordatorios push se sincronizarán con el servidor cuando se configure.
+        if (window.AgendaPush) window.AgendaPush.syncTasks(tasks);
+      }
+
+      function savePurgedCount() {
+        try {
+          localStorage.setItem(PURGED_COUNT_KEY, String(purgedCountTotal));
+        } catch (e) {
+          // noop
+        }
+      }
+
+      function applyAvatar(dataUrl) {
+        const img = document.getElementById('heroAvatarImg');
+        const svg = document.getElementById('heroAvatarSvg');
+        if (!img || !svg) return;
+        if (dataUrl) {
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          svg.classList.remove('hidden');
+        }
+      }
+
+      function purgeExpiredTasks(isAuto) {
+        const today = getLocalTodayString();
+        const before = tasks.length;
+        tasks = tasks.filter(function (t) {
+          return (t.date || today) >= today;
+        });
+        const removed = before - tasks.length;
+        if (removed > 0) {
+          purgedCountTotal += removed;
+          savePurgedCount();
+          saveTasks();
+          renderAll();
+          showToast(
+            isAuto
+              ? `Se eliminaron ${removed} tarea(s) vencida(s)`
+              : `Limpieza lista: ${removed} eliminada(s)`
+          );
+        } else if (!isAuto) {
+          showToast('No hay tareas vencidas para limpiar');
+        }
+      }
+
+      function loadState() {
+        selectedAgendaDate = getLocalTodayString();
+        updateHeaderDateLabel();
+
+        try {
+          const storedPurge = localStorage.getItem(AUTO_PURGE_KEY);
+          autoPurgeEnabled = storedPurge === null ? true : storedPurge === 'true';
+        } catch (e) {
+          autoPurgeEnabled = true;
+        }
+
+        try {
+          const storedCount = parseInt(localStorage.getItem(PURGED_COUNT_KEY) || '0', 10);
+          purgedCountTotal = isNaN(storedCount) ? 0 : storedCount;
+        } catch (e) {
+          purgedCountTotal = 0;
+        }
+
+        try {
+          const raw = localStorage.getItem(TASKS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const today = getLocalTodayString();
+            tasks = Array.isArray(parsed)
+              ? parsed.map(function (t) {
+                  return {
+                    id: t.id || ('t-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5)),
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : today,
+                    start: t.start || '09:00',
+                    end: t.end || '10:00',
+                    title: t.title || 'Actividad',
+                    subtitle: t.subtitle || '',
+                    tag: t.tag || 'General',
+                    completed: Boolean(t.completed)
+                  };
+                })
+              : getDefaultTasks();
+          } else {
+            tasks = getDefaultTasks();
+            saveTasks();
+          }
+        } catch (e) {
+          tasks = getDefaultTasks();
+        }
+
+        if (autoPurgeEnabled) {
+          purgeExpiredTasks(true);
+        }
+
+        try {
+          const savedAvatar = localStorage.getItem(AVATAR_KEY);
+          if (savedAvatar) applyAvatar(savedAvatar);
+        } catch (e) {
+          // noop
+        }
+      }
+
+      function updateAssistantBubble(customText) {
+        const bubble = document.getElementById('assistantBubble');
+        if (!bubble) return;
+        if (customText) {
+          bubble.textContent = customText;
+          return;
+        }
+        const today = getLocalTodayString();
+        const pendingToday = tasks.filter(function (t) { return t.date === today && !t.completed; }).length;
+        const upcomingCount = tasks.filter(function (t) { return t.date > today && !t.completed; }).length;
+        if (pendingToday === 0) {
+          bubble.textContent = upcomingCount > 0
+            ? `¡Todo al día por hoy! Tienes ${upcomingCount} actividad(es) en próximos días.`
+            : '¡Todo al día! No tienes actividades pendientes por hoy.';
+        } else if (pendingToday === 1) {
+          bubble.textContent = '¡Hola! Soy tu asistente de agenda. Tienes 1 actividad pendiente para hoy.';
+        } else {
+          bubble.textContent = `¡Hola! Soy tu asistente de agenda. ¿Qué organizamos hoy? Tienes ${pendingToday} actividades pendientes.`;
+        }
+      }
+
+      function renderTaskCard(task, showDateBadge) {
+        const pillColor = getTimePillColor(task.start);
+        const doneStyle = task.completed ? 'opacity-65 bg-[#FDF6E3]/80' : 'bg-white';
+        const titleStrike = task.completed ? 'line-through decoration-2' : '';
+        const dateBadge = showDateBadge
+          ? `<span class="bg-[#EAE4FF] neo-border-thin rounded-full px-2 py-0.5 text-[10px] font-extrabold">${escapeHtml(formatShortDateLabel(task.date))}</span>`
+          : '';
+
+        return `
+          <article class="${doneStyle} neo-border rounded-2xl p-3.5 neo-shadow flex items-center justify-between gap-3">
+            <div class="flex-1 min-w-0 cursor-pointer" data-edit="${escapeHtml(task.id)}">
+              <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="${pillColor} neo-border-thin rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">
+                    ${escapeHtml(task.start)} - ${escapeHtml(task.end)}
+                  </span>
+                  ${dateBadge}
+                </div>
+                ${buildTagHtml(task.tag)}
+              </div>
+              <h3 class="text-[14px] font-extrabold leading-snug text-black break-words ${titleStrike}">
+                ${escapeHtml(task.title)}
+              </h3>
+              ${task.subtitle ? `<p class="text-[12px] font-medium text-black/75 mt-0.5 break-words">${escapeHtml(task.subtitle)}</p>` : ''}
+            </div>
+            <input
+              type="checkbox"
+              class="round-check"
+              data-toggle="${escapeHtml(task.id)}"
+              ${task.completed ? 'checked' : ''}
+              aria-label="Marcar como completada"
+            />
+          </article>
+        `;
+      }
+
+      function renderDaySelectorBar() {
+        const bar = document.getElementById('daySelectorBar');
+        if (!bar) return;
+
+        const html = [];
+        for (let i = 0; i < 14; i++) {
+          const ymd = addDaysToLocalString(i);
+          const parts = ymd.split('-').map(Number);
+          const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+          const label = i === 0 ? 'Hoy' : (i === 1 ? 'Mañana' : dt.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', ''));
+          const count = tasks.filter(function (t) { return t.date === ymd; }).length;
+          const isActive = ymd === selectedAgendaDate;
+
+          html.push(`
+            <button
+              type="button"
+              data-select-date="${ymd}"
+              class="${isActive ? 'bg-black text-[#B6F56B]' : 'bg-white text-black'} neo-border-thin rounded-2xl px-3 py-1.5 shrink-0 flex flex-col items-center min-w-[60px] neo-shadow-sm neo-press"
+            >
+              <span class="text-[10px] font-extrabold uppercase leading-none">${escapeHtml(label)}</span>
+              <span class="text-sm font-black mt-0.5">${parts[2]}</span>
+              <span class="text-[9px] font-extrabold mt-0.5 ${isActive ? 'text-white' : 'text-black/60'}">${count > 0 ? count + ' act.' : '&nbsp;'}</span>
+            </button>
+          `);
+        }
+        bar.innerHTML = html.join('');
+      }
+
+      function renderReports() {
+        const today = getLocalTodayString();
+        const todayTasks = tasks.filter(function (t) { return t.date === today; });
+        const doneToday = todayTasks.filter(function (t) { return t.completed; }).length;
+        const pendingToday = todayTasks.length - doneToday;
+        const upcomingTotal = tasks.filter(function (t) { return t.date > today; }).length;
+
+        document.getElementById('statDoneToday').textContent = doneToday;
+        document.getElementById('statPendingToday').textContent = pendingToday;
+        document.getElementById('statUpcomingTotal').textContent = upcomingTotal;
+        document.getElementById('statPurgedTotal').textContent = purgedCountTotal;
+
+        const pct = todayTasks.length ? Math.round((doneToday / todayTasks.length) * 100) : 0;
+        document.getElementById('statPercent').textContent = `${pct}%`;
+        document.getElementById('statBar').style.width = `${pct}%`;
+
+        const categories = [
+          { name: 'Prioridad Alta', color: 'bg-red-400' },
+          { name: 'Terreno', color: 'bg-[#93C5FD]' },
+          { name: 'Reunión', color: 'bg-[#B6F56B]' },
+          { name: 'General', color: 'bg-[#FFE875]' }
+        ];
+
+        const total = tasks.length || 1;
+        const breakdownEl = document.getElementById('categoryBreakdown');
+        breakdownEl.innerHTML = categories.map(function (cat) {
+          const count = tasks.filter(function (t) { return (t.tag || 'General') === cat.name; }).length;
+          const widthPct = Math.round((count / total) * 100);
+          return `
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span>${escapeHtml(cat.name)}</span>
+                <span>${count}</span>
+              </div>
+              <div class="w-full h-3.5 bg-[#EAE4FF] neo-border-thin rounded-full overflow-hidden">
+                <div class="h-full ${cat.color}" style="width: ${widthPct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        const today = getLocalTodayString();
+
+        // HOY - CRONOGRAMA
+        const todayTasks = tasks
+          .filter(function (t) { return t.date === today; })
+          .sort(function (a, b) { return a.start.localeCompare(b.start); });
+
+        const todayList = document.getElementById('todayScheduleList');
+        if (todayTasks.length === 0) {
+          todayList.innerHTML = `
+            <div class="bg-white neo-border rounded-2xl p-5 text-center neo-shadow">
+              <p class="text-sm font-bold">No hay actividades para hoy.</p>
+              <p class="text-xs text-black/60 mt-1">Toca "+ Nueva Tarea" o pídele al asistente que agende algo.</p>
+            </div>
+          `;
+        } else {
+          todayList.innerHTML = todayTasks.map(function (t) { return renderTaskCard(t, false); }).join('');
+        }
+
+        const doneToday = todayTasks.filter(function (t) { return t.completed; }).length;
+        document.getElementById('todaySummaryPill').textContent = `${doneToday} / ${todayTasks.length}`;
+
+        // Próximos días (Asistente)
+        const upcomingTasks = tasks
+          .filter(function (t) { return t.date > today; })
+          .sort(function (a, b) { return a.date.localeCompare(b.date) || a.start.localeCompare(b.start); });
+
+        const upcomingContainer = document.getElementById('upcomingSummaryContainer');
+        const upcomingList = document.getElementById('upcomingPreviewList');
+        if (upcomingTasks.length > 0) {
+          upcomingContainer.classList.remove('hidden');
+          document.getElementById('upcomingCountBadge').textContent = upcomingTasks.length;
+          upcomingList.classList.toggle('hidden', !upcomingExpanded);
+          document.getElementById('upcomingChevron').textContent = upcomingExpanded ? '▲' : '▼';
+          upcomingList.innerHTML = upcomingTasks.map(function (t) { return renderTaskCard(t, true); }).join('');
+        } else {
+          upcomingContainer.classList.add('hidden');
+        }
+
+        // Vista Agenda
+        renderDaySelectorBar();
+        const agendaTasks = tasks
+          .filter(function (t) { return t.date === selectedAgendaDate; })
+          .filter(function (t) {
+            if (currentFilter === 'Todas') return true;
+            return (t.tag || 'General') === currentFilter;
+          })
+          .sort(function (a, b) { return a.start.localeCompare(b.start); });
+
+        const fullAgendaList = document.getElementById('fullAgendaList');
+        fullAgendaList.innerHTML = agendaTasks.length
+          ? agendaTasks.map(function (t) { return renderTaskCard(t, false); }).join('')
+          : `<div class="bg-white neo-border rounded-2xl p-5 text-center neo-shadow text-xs font-bold">Sin actividades para ${escapeHtml(formatShortDateLabel(selectedAgendaDate))} (${escapeHtml(currentFilter)}).</div>`;
+
+        // Reportes y globo
+        renderReports();
+        updateAssistantBubble();
+      }
+
+      function switchTab(tabName) {
+        const tabs = ['asistente', 'agenda', 'reportes', 'ajustes'];
+        tabs.forEach(function (name) {
+          const section = document.getElementById(`view-${name}`);
+          if (section) section.classList.toggle('hidden', name !== tabName);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(function (btn) {
+          const isActive = btn.dataset.tab === tabName;
+          const label = btn.querySelector('span');
+          if (isActive) {
+            btn.classList.add('bg-[#EAE4FF]', 'neo-border-thin', 'neo-shadow-sm');
+            if (label) {
+              label.classList.add('font-extrabold');
+              label.classList.remove('font-bold');
+            }
+          } else {
+            btn.classList.remove('bg-[#EAE4FF]', 'neo-border-thin', 'neo-shadow-sm');
+            if (label) {
+              label.classList.remove('font-extrabold');
+              label.classList.add('font-bold');
+            }
+          }
+        });
+      }
+
+      function setAgendaFilter(filterName) {
+        currentFilter = filterName;
+        document.querySelectorAll('.agenda-filter-btn').forEach(function (btn) {
+          const active = btn.dataset.filter === filterName;
+          btn.classList.toggle('bg-black', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-black', !active);
+        });
+        renderAll();
+      }
+
+      function openModal(task, defaultDate) {
+        const modal = document.getElementById('taskModal');
+        document.getElementById('taskForm').reset();
+
+        if (task) {
+          document.getElementById('modalHeading').textContent = 'Editar Actividad';
+          document.getElementById('editTaskId').value = task.id;
+          document.getElementById('fieldTitle').value = task.title;
+          document.getElementById('fieldSubtitle').value = task.subtitle || '';
+          document.getElementById('fieldDate').value = task.date || getLocalTodayString();
+          document.getElementById('fieldStart').value = task.start;
+          document.getElementById('fieldEnd').value = task.end;
+          document.getElementById('fieldTag').value = task.tag || 'General';
+          document.getElementById('deleteTaskBtn').classList.remove('hidden');
+        } else {
+          document.getElementById('modalHeading').textContent = 'Nueva Actividad';
+          document.getElementById('editTaskId').value = '';
+          document.getElementById('fieldDate').value = defaultDate || getLocalTodayString();
+          document.getElementById('fieldStart').value = '15:30';
+          document.getElementById('fieldEnd').value = '16:30';
+          document.getElementById('fieldTag').value = 'General';
+          document.getElementById('deleteTaskBtn').classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('taskModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function parseNaturalDate(text) {
+        const explicit = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (explicit) return explicit[1];
+        if (/pasado\s+mañana/i.test(text)) return addDaysToLocalString(2);
+        if (/mañana/i.test(text)) return addDaysToLocalString(1);
+        return getLocalTodayString();
+      }
+
+      async function askAssistant(userText) {
+        const sendBtn = document.getElementById('chatSendBtn');
+        sendBtn.disabled = true;
+        updateAssistantBubble('Organizando tu solicitud...');
+
+        const todayStr = getLocalTodayString();
+        const contextList = tasks
+          .map(function (t) { return `- [${t.date}] ${t.start}-${t.end}: ${t.title}`; })
+          .join('\n');
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userText }] }],
+          systemInstruction: {
+            parts: [{
+              text: `Eres el asistente de AGENDA ASISTENTE. Responde en español, breve (máximo 2 frases).
+Hoy es ${todayStr} (${currentDateLabel}).
+Cronograma actual:
+${contextList || 'Sin actividades.'}
+Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTasks con date YYYY-MM-DD (usa ${todayStr} hoy, ${addDaysToLocalString(1)} mañana, ${addDaysToLocalString(2)} pasado mañana), start y end HH:MM, y tag ("Prioridad Alta", "Terreno", "Reunión" o "General").`
+            }]
+          },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                reply: { type: "STRING" },
+                newTasks: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      date: { type: "STRING" },
+                      title: { type: "STRING" },
+                      subtitle: { type: "STRING" },
+                      start: { type: "STRING" },
+                      end: { type: "STRING" },
+                      tag: { type: "STRING" }
+                    },
+                    required: ["date", "title", "start", "end"]
+                  }
+                }
+              },
+              required: ["reply", "newTasks"]
+            }
+          }
+        };
+
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+
+          if (Array.isArray(parsed.newTasks) && parsed.newTasks.length > 0) {
+            parsed.newTasks.forEach(function (nt) {
+              tasks.push({
+                id: 'ai-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                date: /^\d{4}-\d{2}-\d{2}$/.test(nt.date || '') ? nt.date : todayStr,
+                start: /^\d{2}:\d{2}$/.test(nt.start) ? nt.start : '15:30',
+                end: /^\d{2}:\d{2}$/.test(nt.end) ? nt.end : '16:30',
+                title: nt.title,
+                subtitle: nt.subtitle || 'Agregado por asistente IA',
+                tag: nt.tag || 'General',
+                completed: false
+              });
+            });
+            saveTasks();
+            renderAll();
+            showToast('Actividad agregada');
+          }
+          updateAssistantBubble(parsed.reply || '¡Listo!');
+        } catch (err) {
+          // Respaldo local con parser de lenguaje natural
+          const targetDate = parseNaturalDate(userText);
+          const timeMatch = userText.match(/(\d{1,2}:\d{2})/);
+          const start = timeMatch ? timeMatch[1].padStart(5, '0') : '15:30';
+          const hm = start.split(':').map(Number);
+          const end = `${String((hm[0] + 1) % 24).padStart(2, '0')}:${String(hm[1]).padStart(2, '0')}`;
+          const cleanTitle = userText.replace(/^(agregar|agrega|añadir|pon|agendar|agenda)\s+/i, '').trim() || 'Nueva actividad';
+          const tag = /prioridad|urgente/i.test(userText)
+            ? 'Prioridad Alta'
+            : /terreno/i.test(userText)
+              ? 'Terreno'
+              : /reuni|consejo/i.test(userText)
+                ? 'Reunión'
+                : 'General';
+
+          tasks.push({
+            id: 'loc-' + Date.now(),
+            date: targetDate,
+            start: start,
+            end: end,
+            title: cleanTitle,
+            subtitle: 'Agregado desde el asistente',
+            tag: tag,
+            completed: false
+          });
+          saveTasks();
+          renderAll();
+          updateAssistantBubble(`Listo, agregué "${cleanTitle}" para ${formatShortDateLabel(targetDate)} (${start}-${end}).`);
+          showToast('Actividad agregada (local)');
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      function handleTaskContainerClick(e) {
+        const toggleEl = e.target.closest('[data-toggle]');
+        if (toggleEl) {
+          const id = toggleEl.dataset.toggle;
+          const found = tasks.find(function (t) { return t.id === id; });
+          if (found) {
+            found.completed = Boolean(toggleEl.checked);
+            saveTasks();
+            renderAll();
+            showToast(found.completed ? 'Actividad completada' : 'Actividad pendiente');
+          }
+          return;
+        }
+        const editEl = e.target.closest('[data-edit]');
+        if (editEl) {
+          const found = tasks.find(function (t) { return t.id === editEl.dataset.edit; });
+          if (found) openModal(found);
+        }
+      }
+
+      // Inicialización segura al cargar el DOM
+      document.addEventListener('DOMContentLoaded', function () {
+        loadState();
+
+        const autoPurgeToggle = document.getElementById('autoPurgeToggle');
+        if (autoPurgeToggle) autoPurgeToggle.checked = autoPurgeEnabled;
+
+        renderAll();
+
+        const notificationButton = document.getElementById('enableNotificationsBtn');
+        const notificationStatus = document.getElementById('notificationStatus');
+        if (notificationButton) {
+          notificationButton.addEventListener('click', async function () {
+            notificationButton.disabled = true;
+            notificationButton.textContent = 'ACTIVANDO...';
+            try {
+              if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+                throw new Error('Este navegador no admite notificaciones web. Añade la página a Inicio y usa Safari en iOS 16.4 o posterior.');
+              }
+              const permission = await Notification.requestPermission();
+              if (permission !== 'granted') throw new Error('Permiso no concedido. Revisa Ajustes > Notificaciones.');
+              await navigator.serviceWorker.register('/sw.js');
+              if (notificationStatus) notificationStatus.textContent = 'Permiso concedido. Falta conectar el servicio push para enviar avisos aunque la página esté cerrada.';
+              notificationButton.textContent = 'PERMISO ACTIVADO';
+              showToast('Permiso de notificaciones concedido');
+            } catch (err) {
+              if (notificationStatus) notificationStatus.textContent = err.message || 'No se pudieron activar las notificaciones.';
+              notificationButton.textContent = 'INTENTAR NUEVAMENTE';
+            } finally { notificationButton.disabled = false; }
+          });
+        }
+
+
+        // Navegación inferior
+        document.querySelectorAll('.nav-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.dataset.tab);
+          });
+        });
+
+        // Header botones
+        document.getElementById('datePillBtn').addEventListener('click', function () {
+          switchTab('agenda');
+        });
+        document.getElementById('headerSettingsBtn').addEventListener('click', function () {
+          switchTab('ajustes');
+        });
+
+        // Subida de avatar
+        const avatarInput = document.getElementById('avatarFileInput');
+        const triggerUpload = function () { avatarInput.click(); };
+        document.getElementById('heroAvatarBtn').addEventListener('click', triggerUpload);
+        document.getElementById('headerProfileBtn').addEventListener('click', triggerUpload);
+        document.getElementById('settingsUploadAvatarBtn').addEventListener('click', triggerUpload);
+
+        avatarInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const dataUrl = ev.target.result;
+            try {
+              localStorage.setItem(AVATAR_KEY, dataUrl);
+            } catch (err) {
+              showToast('Imagen muy grande para guardar');
+            }
+            applyAvatar(dataUrl);
+            showToast('Avatar actualizado');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('settingsResetAvatarBtn').addEventListener('click', function () {
+          try {
+            localStorage.removeItem(AVATAR_KEY);
+          } catch (err) {
+            // noop
+          }
+          applyAvatar(null);
+          showToast('Avatar SVG restaurado');
+        });
+
+        // Chips rápidos
+        document.getElementById('quickNewTaskBtn').addEventListener('click', function () {
+          openModal(null, getLocalTodayString());
+        });
+        document.getElementById('quickCalendarBtn').addEventListener('click', function () {
+          switchTab('agenda');
+        });
+        document.getElementById('quickRemindersBtn').addEventListener('click', function () {
+          setAgendaFilter('Prioridad Alta');
+          switchTab('agenda');
+        });
+        document.getElementById('quickMeetingsBtn').addEventListener('click', function () {
+          setAgendaFilter('Reunión');
+          switchTab('agenda');
+        });
+
+        // Próximos días colapsable
+        document.getElementById('toggleUpcomingBtn').addEventListener('click', function () {
+          upcomingExpanded = !upcomingExpanded;
+          renderAll();
+        });
+
+        // Agenda: agregar, selector horizontal, date picker y filtros
+        document.getElementById('agendaAddBtn').addEventListener('click', function () {
+          openModal(null, selectedAgendaDate);
+        });
+
+        document.getElementById('daySelectorBar').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-select-date]');
+          if (!btn) return;
+          selectedAgendaDate = btn.dataset.selectDate;
+          renderAll();
+        });
+
+        const agendaDatePickerInput = document.getElementById('agendaDatePickerInput');
+        document.getElementById('agendaDatePickerBtn').addEventListener('click', function () {
+          agendaDatePickerInput.value = selectedAgendaDate;
+          if (typeof agendaDatePickerInput.showPicker === 'function') {
+            agendaDatePickerInput.showPicker();
+          } else {
+            agendaDatePickerInput.click();
+          }
+        });
+        agendaDatePickerInput.addEventListener('change', function (e) {
+          if (!e.target.value) return;
+          selectedAgendaDate = e.target.value;
+          renderAll();
+        });
+
+        document.querySelectorAll('.agenda-filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setAgendaFilter(btn.dataset.filter);
+          });
+        });
+
+        // Clics en tarjetas de tareas (completar o editar)
+        document.getElementById('todayScheduleList').addEventListener('click', handleTaskContainerClick);
+        document.getElementById('upcomingPreviewList').addEventListener('click', handleTaskContainerClick);
+        document.getElementById('fullAgendaList').addEventListener('click', handleTaskContainerClick);
+
+        // Modal de crear/editar/eliminar
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+        document.getElementById('taskModal').addEventListener('click', function (e) {
+          if (e.target.id === 'taskModal') closeModal();
+        });
+
+        document.querySelectorAll('.quick-date-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const offset = Number(btn.dataset.quickDate || 0);
+            document.getElementById('fieldDate').value = addDaysToLocalString(offset);
+          });
+        });
+
+        document.getElementById('taskForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const id = document.getElementById('editTaskId').value;
+          const payload = {
+            date: document.getElementById('fieldDate').value || getLocalTodayString(),
+            title: document.getElementById('fieldTitle').value.trim(),
+            subtitle: document.getElementById('fieldSubtitle').value.trim(),
+            start: document.getElementById('fieldStart').value,
+            end: document.getElementById('fieldEnd').value,
+            tag: document.getElementById('fieldTag').value || 'General'
+          };
+
+          if (id) {
+            const idx = tasks.findIndex(function (t) { return t.id === id; });
+            if (idx !== -1) {
+              tasks[idx] = Object.assign({}, tasks[idx], payload);
+            }
+            showToast('Actividad actualizada');
+          } else {
+            tasks.push(Object.assign({ id: 'u-' + Date.now(), completed: false }, payload));
+            showToast('Actividad creada');
+          }
+
+          saveTasks();
+          renderAll();
+          closeModal();
+        });
+
+        document.getElementById('deleteTaskBtn').addEventListener('click', function () {
+          const id = document.getElementById('editTaskId').value;
+          if (!id) return;
+          tasks = tasks.filter(function (t) { return t.id !== id; });
+          saveTasks();
+          renderAll();
+          closeModal();
+          showToast('Actividad eliminada');
+        });
+
+        // Chat IA + Voz
+        document.getElementById('chatForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const input = document.getElementById('chatInput');
+          const text = input.value.trim();
+          if (!text) return;
+          input.value = '';
+          askAssistant(text);
+        });
+
+        document.getElementById('micBtn').addEventListener('click', function () {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) {
+            showToast('Voz no disponible en este navegador');
+            return;
+          }
+          const recognition = new SR();
+          recognition.lang = 'es-CL';
+          recognition.onstart = function () { showToast('Escuchando...'); };
+          recognition.onresult = function (ev) {
+            const transcript = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '';
+            document.getElementById('chatInput').value = transcript;
+          };
+          recognition.onerror = function () { showToast('No se pudo capturar audio'); };
+          recognition.start();
+        });
+
+        // Ajustes: limpieza automática y respaldo
+        autoPurgeToggle.addEventListener('change', function (e) {
+          autoPurgeEnabled = Boolean(e.target.checked);
+          try {
+            localStorage.setItem(AUTO_PURGE_KEY, String(autoPurgeEnabled));
+          } catch (err) {
+            // noop
+          }
+          showToast(autoPurgeEnabled ? 'Limpieza automática activada' : 'Limpieza automática desactivada');
+          if (autoPurgeEnabled) purgeExpiredTasks(true);
+        });
+
+        document.getElementById('manualPurgeBtn').addEventListener('click', function () {
+          purgeExpiredTasks(false);
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', function () {
+          const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'agenda-asistente-respaldo.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Respaldo JSON descargado');
+        });
+
+        document.getElementById('resetDemoBtn').addEventListener('click', function () {
+          tasks = getDefaultTasks();
+          saveTasks();
+          renderAll();
+          showToast('Datos de ejemplo restaurados');
+        });
+
+        // Revisar tareas vencidas al volver a la pestaña
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && autoPurgeEnabled) {
+            purgeExpiredTasks(true);
+          }
+        });
+      });
+    })();
+  </script>
+<script src="/src/pwa.js"></script>
+</body>
+</html>
