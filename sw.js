@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-asistente-pwa-v15';
+const CACHE_NAME = 'agenda-asistente-pwa-v16';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Agenda Asistente', {
+  event.waitUntil(self.registration.showNotification(data.title || 'AGENDA SONJITA', {
     body: data.body || 'Tienes una actividad próxima.',
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
