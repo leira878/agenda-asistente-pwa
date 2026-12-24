@@ -64,9 +64,13 @@
   }
 
   async function loadTrash() {
-    if (!client || !userId) return;
+    if (!client || !userId) return [];
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: purgeError } = await client.from(TABLE).delete().lt('deleted_at', cutoff);
+    if (purgeError) throw purgeError;
     const items = await fetchTrash();
     window.dispatchEvent(new CustomEvent('agenda-cloud-trash-loaded', { detail: items }));
+    return items;
   }
 
   async function restoreTask(id) {
@@ -155,7 +159,7 @@
     status('Conectando con Supabase…');
     try {
       const cloudTasks = await fetchTasks();
-      await loadTrash();
+      const trashTasks = await loadTrash();
       let localTasks = [];
       try {
         const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
@@ -163,7 +167,7 @@
       } catch (_) {}
       if (cloudTasks.length) {
         // Conserva tareas locales que aún no estén en la nube; en IDs repetidos prevalece la nube.
-        const cloudIds = new Set(cloudTasks.map(task => String(task.id)));
+        const cloudIds = new Set(cloudTasks.concat(trashTasks).map(task => String(task.id)));
         const localOnly = localTasks.filter(task => !cloudIds.has(String(task.id)));
         const merged = cloudTasks.concat(localOnly);
         window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: merged }));
