@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-asistente-pwa-v7';
+const CACHE_NAME = 'agenda-asistente-pwa-v8';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
