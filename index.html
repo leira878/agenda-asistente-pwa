@@ -1444,12 +1444,12 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
           if (!id) return;
           const task = tasks.find(function (t) { return String(t.id) === String(id); });
           if (!task) return;
-          if (!window.confirm('¿Enviar esta actividad a la papelera? Podrás recuperarla durante 30 días.')) return;
+          if (!window.confirm('¿Eliminar esta actividad? Esta acción no se puede deshacer.')) return;
           tasks = tasks.filter(function (t) { return String(t.id) !== String(id); });
           saveTasks();
           renderAll();
           closeModal();
-          showToast('Actividad enviada a la papelera');
+          showToast('Actividad eliminada');
         });
 
         // Chat IA + Voz
@@ -1492,7 +1492,7 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
         });
 
         document.getElementById('manualPurgeBtn').addEventListener('click', function () {
-          if (!window.confirm('Esto enviará a la papelera todas las actividades con fecha anterior a hoy. ¿Continuar?')) return;
+          if (!window.confirm('Esto eliminará las actividades con fecha anterior a hoy. ¿Continuar?')) return;
           purgeExpiredTasks(false);
         });
 
