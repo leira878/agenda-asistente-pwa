@@ -79,6 +79,7 @@
         if (error) throw error;
       }
       console.info('[AgendaCloud] Sincronización completada:', tasks.length, 'tareas');
+      window.dispatchEvent(new CustomEvent('agenda-cloud-sync-status', { detail: 'Tareas guardadas en la nube' }));
     } catch (error) {
       notify(error.message || 'No se pudieron guardar las tareas en la nube.');
       // Conserva el intento para que el siguiente cambio pueda reintentarlo.
