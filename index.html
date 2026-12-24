@@ -434,10 +434,15 @@
           <button type="button" id="enableNotificationsBtn" class="w-full bg-[#B6F56B] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">Activar notificaciones</button>
         </div>
 
+        <div id="adminOnlySettings" class="hidden space-y-4">
+        <div class="bg-[#EAE4FF] neo-border rounded-2xl p-3 space-y-1">
+          <p class="text-xs font-black uppercase">Ajustes de administrador</p>
+          <p class="text-[11px] font-medium text-black/65">Estas opciones solo están disponibles para la cuenta administradora.</p>
+        </div>
         <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
           <h2 class="text-base font-black uppercase">Limpieza Automática</h2>
           <label class="flex items-center justify-between gap-3 cursor-pointer">
-            <span class="text-xs font-bold leading-snug">Eliminar tareas pasadas automáticamente</span>
+            <span class="text-xs font-bold leading-snug">Enviar actividades vencidas a la papelera automáticamente</span>
             <input
               type="checkbox"
               id="autoPurgeToggle"
@@ -446,7 +451,7 @@
             />
           </label>
           <p class="text-[11px] font-medium text-black/65">
-            Las actividades cuya fecha sea anterior a hoy se eliminan automáticamente al abrir la app o volver a ella.
+            Las actividades anteriores a hoy se enviarán a la papelera al abrir la app o volver a ella.
           </p>
           <button type="button" id="manualPurgeBtn" class="w-full bg-[#EAE4FF] hover:bg-[#FFE875] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
             Limpiar tareas vencidas ahora
@@ -472,6 +477,7 @@
           <button type="button" id="resetDemoBtn" class="w-full bg-white hover:bg-red-100 neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
             ↺ Restablecer datos de ejemplo
           </button>
+        </div>
         </div>
       </section>
     </main>
@@ -1278,6 +1284,16 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
       document.addEventListener('DOMContentLoaded', function () {
         loadState();
 
+        const adminOnlySettings = document.getElementById('adminOnlySettings');
+        function applyUserRole(event) {
+          const isAdmin = !!(event.detail && event.detail.role === 'admin');
+          if (adminOnlySettings) adminOnlySettings.classList.toggle('hidden', !isAdmin);
+        }
+        window.addEventListener('agenda-user-role', applyUserRole);
+        if (window.AgendaCloud && window.AgendaCloud.isAdmin()) {
+          applyUserRole({ detail: { role: 'admin' } });
+        }
+
         const autoPurgeToggle = document.getElementById('autoPurgeToggle');
         if (autoPurgeToggle) autoPurgeToggle.checked = autoPurgeEnabled;
 
@@ -1580,7 +1596,7 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
     })();
   </script>
 <script src="./src/auth.js"></script>
-<script src="./src/cloud-sync.js?v=11"></script>
+<script src="./src/cloud-sync.js?v=12"></script>
 <script src="./src/pwa.js"></script>
 </body>
 </html>
