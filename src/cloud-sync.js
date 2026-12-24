@@ -104,17 +104,21 @@
     if (!client) return;
     try {
       const cloudTasks = await fetchTasks();
+      let localTasks = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
+        if (Array.isArray(parsed)) localTasks = parsed;
+      } catch (_) {}
       if (cloudTasks.length) {
-        // Si ya hay datos en la nube, estos son la fuente principal al iniciar sesión.
-        window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: cloudTasks }));
-      } else {
+        // Conserva tareas locales que aún no estén en la nube; en IDs repetidos prevalece la nube.
+        const cloudIds = new Set(cloudTasks.map(task => String(task.id)));
+        const localOnly = localTasks.filter(task => !cloudIds.has(String(task.id)));
+        const merged = cloudTasks.concat(localOnly);
+        window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: merged }));
+        if (localOnly.length) syncTasks(localOnly, []);
+      } else if (localTasks.length) {
         // Primera sincronización: migra las tareas locales existentes sin reemplazarlas.
-        let localTasks = [];
-        try {
-          const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
-          if (Array.isArray(parsed)) localTasks = parsed;
-        } catch (_) {}
-        if (localTasks.length) syncTasks(localTasks, []);
+        syncTasks(localTasks, []);
       }
       channel = client.channel('agenda-tasks-' + userId)
         .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
