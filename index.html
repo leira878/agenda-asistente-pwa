@@ -457,6 +457,7 @@
             Limpiar tareas vencidas ahora
           </button>
         </div>
+        </div>
 
         <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -469,6 +470,7 @@
           </div>
         </div>
 
+        <div id="adminOnlyBackup" class="hidden">
         <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
           <h2 class="text-base font-black uppercase">Respaldo de Datos</h2>
           <button type="button" id="exportJsonBtn" class="w-full bg-[#FFE875] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
@@ -1285,9 +1287,11 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
         loadState();
 
         const adminOnlySettings = document.getElementById('adminOnlySettings');
+        const adminOnlyBackup = document.getElementById('adminOnlyBackup');
         function applyUserRole(event) {
           const isAdmin = !!(event.detail && event.detail.role === 'admin');
           if (adminOnlySettings) adminOnlySettings.classList.toggle('hidden', !isAdmin);
+          if (adminOnlyBackup) adminOnlyBackup.classList.toggle('hidden', !isAdmin);
         }
         window.addEventListener('agenda-user-role', applyUserRole);
         if (window.AgendaCloud && window.AgendaCloud.isAdmin()) {
