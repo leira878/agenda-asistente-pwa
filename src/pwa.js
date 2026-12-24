@@ -1,8 +1,26 @@
-// Registro PWA. El envío de avisos con la página cerrada requiere conectar un servidor push.
+// Registro PWA con comprobación explícita de actualizaciones.
 (async function () {
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    try { await navigator.serviceWorker.register('./sw.js'); }
-    catch (error) { console.warn('No se pudo registrar el service worker:', error); }
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', {
+        updateViaCache: 'none'
+      });
+
+      // Comprueba si hay una versión nueva al abrir la agenda.
+      await registration.update();
+
+      // Vuelve a comprobar al regresar a la pestaña después de un tiempo.
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60_000) {
+          lastCheck = Date.now();
+          try { await registration.update(); }
+          catch (error) { console.warn('No se pudo comprobar la actualización:', error); }
+        }
+      });
+    } catch (error) {
+      console.warn('No se pudo registrar o actualizar el service worker:', error);
+    }
   }
 })();
 
