@@ -454,6 +454,17 @@
         </div>
 
         <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black uppercase">Papelera</h2>
+            <span id="trashCount" class="text-[10px] font-extrabold bg-[#EAE4FF] neo-border-thin rounded-full px-2 py-1">0</span>
+          </div>
+          <p class="text-[11px] font-medium text-black/65">Las actividades eliminadas pueden recuperarse durante 30 días.</p>
+          <div id="trashList" class="space-y-2 text-xs font-medium">
+            <p class="text-black/55">La papelera está vacía.</p>
+          </div>
+        </div>
+
+        <div class="bg-white neo-border rounded-2xl p-4 neo-shadow space-y-3">
           <h2 class="text-base font-black uppercase">Respaldo de Datos</h2>
           <button type="button" id="exportJsonBtn" class="w-full bg-[#FFE875] neo-border-thin rounded-xl py-2.5 text-xs font-extrabold uppercase neo-shadow-sm neo-press">
             ↓ Exportar respaldo JSON
@@ -590,6 +601,7 @@
       const PURGED_COUNT_KEY = 'agenda_asistente_purged_count_v2';
 
       let tasks = [];
+      let trashedTasks = [];
       let currentFilter = 'Todas';
       let selectedAgendaDate = '';
       let currentDateLabel = '';
@@ -967,6 +979,27 @@
         }).join('');
       }
 
+      function renderTrash() {
+        const list = document.getElementById('trashList');
+        const count = document.getElementById('trashCount');
+        if (!list || !count) return;
+        count.textContent = trashedTasks.length;
+        if (!trashedTasks.length) {
+          list.innerHTML = '<p class="text-black/55">La papelera está vacía.</p>';
+          return;
+        }
+        list.innerHTML = trashedTasks.map(function (task) {
+          const deleted = task.deletedAt ? new Date(task.deletedAt).toLocaleDateString('es-CL') : '';
+          return `<div class="flex items-center justify-between gap-2 border-2 border-black/15 rounded-xl p-2">
+            <div class="min-w-0">
+              <p class="font-extrabold break-words">${escapeHtml(task.title)}</p>
+              <p class="text-[10px] text-black/55">${escapeHtml(formatShortDateLabel(task.date))} · Eliminada: ${escapeHtml(deleted)}</p>
+            </div>
+            <button type="button" data-restore="${escapeHtml(task.id)}" class="shrink-0 bg-[#B6F56B] neo-border-thin rounded-lg px-2 py-1.5 text-[10px] font-extrabold uppercase">Recuperar</button>
+          </div>`;
+        }).join('');
+      }
+
       function renderAll() {
         const today = getLocalTodayString();
 
@@ -1257,12 +1290,34 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
           renderAll();
           showToast('Agenda sincronizada');
         });
+        window.addEventListener('agenda-cloud-trash-loaded', function (event) {
+          trashedTasks = Array.isArray(event.detail) ? event.detail : [];
+          renderTrash();
+        });
+
         window.addEventListener('agenda-cloud-sync-status', function (event) {
           showToast(event.detail || 'Sincronización completada');
         });
         window.addEventListener('agenda-cloud-error', function (event) {
           showToast('Error de nube: ' + String(event.detail || 'revisa la conexión'));
         });
+
+        const trashList = document.getElementById('trashList');
+        if (trashList) {
+          trashList.addEventListener('click', async function (event) {
+            const button = event.target.closest('[data-restore]');
+            if (!button || !window.AgendaCloud) return;
+            const id = button.dataset.restore;
+            button.disabled = true;
+            try {
+              await window.AgendaCloud.restoreTask(id);
+              showToast('Actividad recuperada');
+            } catch (error) {
+              button.disabled = false;
+              showToast('No se pudo recuperar: ' + (error.message || 'error de conexión'));
+            }
+          });
+        }
 
         const notificationButton = document.getElementById('enableNotificationsBtn');
         const notificationStatus = document.getElementById('notificationStatus');
