@@ -1,0 +1,148 @@
+// Sincronización de tareas de Agenda Asistente con Supabase.
+(function () {
+  'use strict';
+  const TABLE = 'tasks';
+  const TASKS_KEY = 'agenda_asistente_tasks_v2';
+  let client = null;
+  let userId = null;
+  let channel = null;
+  let timer = null;
+  let pendingTasks = null;
+  let pendingDeletes = new Set();
+  let loading = false;
+  let lastLocalChange = 0;
+
+  function toCloud(task) {
+    return {
+      id: String(task.id),
+      task_date: task.date,
+      start_time: task.start || '09:00',
+      end_time: task.end || '10:00',
+      title: task.title || 'Actividad',
+      subtitle: task.subtitle || '',
+      tag: task.tag || 'General',
+      completed: !!task.completed,
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  function fromCloud(row) {
+    return {
+      id: String(row.id),
+      date: row.task_date,
+      start: row.start_time || '09:00',
+      end: row.end_time || '10:00',
+      title: row.title || 'Actividad',
+      subtitle: row.subtitle || '',
+      tag: row.tag || 'General',
+      completed: !!row.completed
+    };
+  }
+
+  function notify(message) {
+    console.warn('[AgendaCloud]', message);
+    window.dispatchEvent(new CustomEvent('agenda-cloud-error', { detail: message }));
+  }
+
+  async function fetchTasks() {
+    const { data, error } = await client.from(TABLE).select('*').order('task_date', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(fromCloud);
+  }
+
+  async function refreshFromCloud() {
+    if (!client || !userId || loading) return;
+    loading = true;
+    try {
+      const rows = await fetchTasks();
+      window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: rows }));
+    } catch (error) {
+      notify(error.message || 'No se pudieron cargar las tareas desde la nube.');
+    } finally {
+      loading = false;
+    }
+  }
+
+  async function flush() {
+    if (!client || !userId || !pendingTasks) return;
+    const tasks = pendingTasks;
+    const deleted = Array.from(pendingDeletes);
+    pendingTasks = null;
+    pendingDeletes.clear();
+    try {
+      if (tasks.length) {
+        const { error } = await client.from(TABLE).upsert(tasks.map(toCloud), { onConflict: 'id' });
+        if (error) throw error;
+      }
+      if (deleted.length) {
+        const { error } = await client.from(TABLE).delete().in('id', deleted);
+        if (error) throw error;
+      }
+      console.info('[AgendaCloud] Sincronización completada:', tasks.length, 'tareas');
+    } catch (error) {
+      notify(error.message || 'No se pudieron guardar las tareas en la nube.');
+      // Conserva el intento para que el siguiente cambio pueda reintentarlo.
+      pendingTasks = tasks;
+      deleted.forEach(id => pendingDeletes.add(id));
+    }
+  }
+
+  function syncTasks(tasks, deletedIds) {
+    if (!client || !userId || !Array.isArray(tasks)) return;
+    pendingTasks = tasks.slice();
+    (deletedIds || []).forEach(id => pendingDeletes.add(String(id)));
+    clearTimeout(timer);
+    timer = setTimeout(flush, 500);
+  }
+
+  async function start(session) {
+    stop();
+    if (!session || !session.user) return;
+    client = window.AgendaSupabaseClient;
+    userId = session.user.id;
+    if (!client) return;
+    try {
+      const cloudTasks = await fetchTasks();
+      if (cloudTasks.length) {
+        // Si ya hay datos en la nube, estos son la fuente principal al iniciar sesión.
+        window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: cloudTasks }));
+      } else {
+        // Primera sincronización: migra las tareas locales existentes sin reemplazarlas.
+        let localTasks = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
+          if (Array.isArray(parsed)) localTasks = parsed;
+        } catch (_) {}
+        if (localTasks.length) syncTasks(localTasks, []);
+      }
+      channel = client.channel('agenda-tasks-' + userId)
+        .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
+          if (Date.now() - lastLocalChange > 1200) refreshFromCloud();
+        })
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            notify('No se pudo activar la actualización en tiempo real. La sincronización al guardar seguirá disponible.');
+          }
+        });
+    } catch (error) {
+      notify(error.message || 'No se pudo conectar con la agenda en la nube.');
+    }
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    timer = null;
+    pendingTasks = null;
+    pendingDeletes.clear();
+    if (channel && client) client.removeChannel(channel);
+    channel = null;
+    userId = null;
+  }
+
+  window.AgendaCloud = { syncTasks, refresh: refreshFromCloud };
+  window.addEventListener('agenda-auth-state', event => {
+    const session = event.detail && event.detail.session;
+    if (session && session.user) start(session);
+    else stop();
+  });
+})();
