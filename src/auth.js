@@ -79,6 +79,30 @@
     document.getElementById('aa-auth-message').textContent = '';
   }
 
+  function syncSignoutButton(isSignedIn) {
+    let button = document.getElementById('aa-auth-signout');
+    if (!isSignedIn) {
+      if (button) button.remove();
+      return;
+    }
+    if (button) return;
+    button = el('button', {id:'aa-auth-signout',type:'button',text:'Cerrar sesión'});
+    button.setAttribute('aria-label', 'Cerrar sesión de Agenda Asistente');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = 'Cerrando...';
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) {
+        button.disabled = false;
+        button.textContent = 'Cerrar sesión';
+        alert('No se pudo cerrar la sesión: ' + error.message);
+        return;
+      }
+      location.reload();
+    });
+    document.body.appendChild(button);
+  }
+
   async function init() {
     if (!window.supabase || !window.supabase.createClient) {
       console.error('No se pudo cargar Supabase JS.');
@@ -95,6 +119,7 @@
     if (session && !hasRecovery) screen.remove();
 
     client.auth.onAuthStateChange((event, sessionNow) => {
+      syncSignoutButton(!!sessionNow && mode !== 'recovery');
       if (event === 'PASSWORD_RECOVERY') setMode('recovery');
       else if (sessionNow && mode !== 'recovery') screen.remove();
       else if (!sessionNow && !screen.isConnected) document.body.appendChild(screen);
@@ -139,11 +164,7 @@
       }
     });
 
-    if (session && !hasRecovery) {
-      const signout = el('button', {id:'aa-auth-signout',type:'button',text:'Cerrar sesión'});
-      signout.addEventListener('click', async () => { await client.auth.signOut(); location.reload(); });
-      document.body.appendChild(signout);
-    }
+    syncSignoutButton(!!session && !hasRecovery);
   }
 
   document.addEventListener('DOMContentLoaded', init);
