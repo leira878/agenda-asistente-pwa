@@ -1298,6 +1298,9 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
           applyUserRole({ detail: { role: 'admin' } });
         }
 
+        function isAdminAllowed() {
+          return !!(window.AgendaCloud && window.AgendaCloud.isAdmin && window.AgendaCloud.isAdmin());
+        }
         const autoPurgeToggle = document.getElementById('autoPurgeToggle');
         if (autoPurgeToggle) autoPurgeToggle.checked = autoPurgeEnabled;
 
@@ -1556,6 +1559,13 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
 
         // Ajustes: limpieza automática y respaldo
         autoPurgeToggle.addEventListener('change', function (e) {
+          if (!isAdminAllowed()) {
+            e.target.checked = false;
+            autoPurgeEnabled = false;
+            try { localStorage.setItem(AUTO_PURGE_KEY, 'false'); } catch (_) {}
+            showToast('Esta opción es exclusiva del administrador');
+            return;
+          }
           autoPurgeEnabled = Boolean(e.target.checked);
           try {
             localStorage.setItem(AUTO_PURGE_KEY, String(autoPurgeEnabled));
@@ -1567,11 +1577,13 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
         });
 
         document.getElementById('manualPurgeBtn').addEventListener('click', function () {
+          if (!isAdminAllowed()) { showToast('Esta opción es exclusiva del administrador'); return; }
           if (!window.confirm('Esto eliminará las actividades con fecha anterior a hoy. ¿Continuar?')) return;
           purgeExpiredTasks(false);
         });
 
         document.getElementById('exportJsonBtn').addEventListener('click', function () {
+          if (!isAdminAllowed()) { showToast('Esta opción es exclusiva del administrador'); return; }
           const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -1583,6 +1595,7 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
         });
 
         document.getElementById('resetDemoBtn').addEventListener('click', function () {
+          if (!isAdminAllowed()) { showToast('Esta opción es exclusiva del administrador'); return; }
           if (!window.confirm('Esto reemplazará las actividades actuales por datos de ejemplo. ¿Estás seguro?')) return;
           tasks = getDefaultTasks();
           saveTasks();
@@ -1592,7 +1605,7 @@ Si el usuario pide agregar, crear o agendar una actividad, inclúyela en newTask
 
         // Revisar tareas vencidas al volver a la pestaña
         document.addEventListener('visibilitychange', function () {
-          if (!document.hidden && autoPurgeEnabled) {
+          if (!document.hidden && autoPurgeEnabled && isAdminAllowed()) {
             purgeExpiredTasks(true);
           }
         });
