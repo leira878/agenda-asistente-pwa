@@ -30,7 +30,7 @@
       #aa-auth-card button:disabled{opacity:.6}
       #aa-auth-message{min-height:18px;margin-top:12px!important;font-weight:700;color:#9b1c1c}
       #aa-auth-link{display:block;text-align:center;margin-top:15px;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer}
-      #aa-auth-signout{position:fixed;right:12px;top:12px;z-index:1000;background:#fff;border:2px solid #000;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:900}
+
     `);
     document.head.appendChild(style);
     const screen = el('div', {id:'aa-auth-screen'});
@@ -86,7 +86,7 @@
       return;
     }
     if (button) return;
-    button = el('button', {id:'aa-auth-signout',type:'button',text:'Cerrar sesión'});
+    button = el('button', {id:'aa-auth-signout',type:'button',text:'Cerrar sesión',class:'w-full bg-[#FFE875] border-2 border-black rounded-xl py-2.5 text-xs font-extrabold uppercase shadow-[3px_3px_0_#000]'});
     button.setAttribute('aria-label', 'Cerrar sesión de Agenda Asistente');
     button.addEventListener('click', async () => {
       button.disabled = true;
@@ -100,7 +100,8 @@
       }
       location.reload();
     });
-    document.body.appendChild(button);
+    const accountActions = document.getElementById('aa-account-actions');
+    (accountActions || document.body).appendChild(button);
   }
 
   async function init() {
