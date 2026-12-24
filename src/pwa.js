@@ -1,7 +1,7 @@
 // Registro PWA. El envío de avisos con la página cerrada requiere conectar un servidor push.
 (async function () {
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    try { await navigator.serviceWorker.register('/sw.js'); }
+    try { await navigator.serviceWorker.register('./sw.js'); }
     catch (error) { console.warn('No se pudo registrar el service worker:', error); }
   }
 })();
