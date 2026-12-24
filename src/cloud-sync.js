@@ -7,6 +7,7 @@
   let userId = null;
   let channel = null;
   let timer = null;
+  let pollTimer = null;
   let pendingTasks = null;
   let pendingDeletes = new Set();
   let loading = false;
@@ -56,11 +57,24 @@
   }
 
   async function refreshFromCloud() {
-    if (!client || !userId || loading) return;
+    if (!client || !userId || loading || pendingTasks || Date.now() - lastLocalChange < 2500) return;
     loading = true;
     try {
       const rows = await fetchTasks();
-      window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: rows }));
+      let localRows = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
+        if (Array.isArray(parsed)) localRows = parsed;
+      } catch (_) {}
+      const normalize = list => list.map(task => ({
+        id: String(task.id), date: task.date, start: task.start || '09:00',
+        end: task.end || '10:00', title: task.title || 'Actividad',
+        subtitle: task.subtitle || '', tag: task.tag || 'General', completed: !!task.completed
+      })).sort((a, b) => a.id.localeCompare(b.id));
+      if (JSON.stringify(normalize(rows)) !== JSON.stringify(normalize(localRows))) {
+        window.dispatchEvent(new CustomEvent('agenda-cloud-tasks-loaded', { detail: rows }));
+        status('Agenda actualizada desde otro dispositivo.');
+      }
     } catch (error) {
       notify(error.message || 'No se pudieron cargar las tareas desde la nube.');
     } finally {
@@ -140,7 +154,9 @@
       if (cloudTasks.length) status('Conexión establecida. Supabase devolvió ' + cloudTasks.length + ' tareas.');
       // La suscripción Realtime se desactiva temporalmente: el guardado
       // y la carga inicial funcionan mediante consultas normales a Supabase.
-      status('Conexión lista. Guardado en la nube habilitado; actualización en tiempo real desactivada temporalmente.');
+      status('Conexión lista. Guardado y actualización automática habilitados.');
+      clearInterval(pollTimer);
+      pollTimer = setInterval(refreshFromCloud, 8000);
     } catch (error) {
       notify(error.message || 'No se pudo conectar con la agenda en la nube.');
     }
@@ -148,7 +164,9 @@
 
   function stop() {
     clearTimeout(timer);
+    clearInterval(pollTimer);
     timer = null;
+    pollTimer = null;
     pendingTasks = null;
     pendingDeletes.clear();
     if (channel && client) client.removeChannel(channel);
