@@ -109,6 +109,7 @@
       return;
     }
     client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    window.AgendaSupabaseClient = client;
     const screen = buildUI();
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.get('type') === 'recovery') setMode('recovery');
@@ -117,8 +118,10 @@
     const { data: { session } } = await client.auth.getSession();
     const hasRecovery = params.get('type') === 'recovery';
     if (session && !hasRecovery) screen.remove();
+    window.dispatchEvent(new CustomEvent('agenda-auth-state', { detail: { session } }));
 
     client.auth.onAuthStateChange((event, sessionNow) => {
+      window.dispatchEvent(new CustomEvent('agenda-auth-state', { detail: { session: sessionNow } }));
       syncSignoutButton(!!sessionNow && mode !== 'recovery');
       if (event === 'PASSWORD_RECOVERY') setMode('recovery');
       else if (sessionNow && mode !== 'recovery') screen.remove();
